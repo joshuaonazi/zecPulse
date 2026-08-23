@@ -32,6 +32,10 @@ Hosted Zcash RPC node (e.g. NOWNodes, GetBlock)
 
 A backend proxy is necessary because Zcash RPC endpoints require an API key or basic-auth credentials that can't be safely exposed in browser JS, and most RPC nodes don't send CORS headers for direct browser calls.
 
+## A note on zcashd deprecation
+
+zcashd reached its final End-of-Support halt on July 18, 2026 and is no longer running anywhere on mainnet — every node has shut down. Hosted RPC providers (GetBlock, NOWNodes, etc.) now serve requests via Zebra-based backends instead. The JSON-RPC 1.0 interface used here is unchanged, but Zebra's hosted gateways don't expose a couple of zcashd-era methods that assume a single-tenant node — notably `getpeerinfo` and `getnetworkinfo` are not available on GetBlock's or NOWNodes' public endpoints (a multi-tenant gateway can't meaningfully expose its own peer topology as "your node's peers"). This build uses `getinfo` (which returns a `connections` field) as a supported substitute for peer count.
+
 ## RPC methods used
 
 | Method | Used for |
@@ -39,13 +43,13 @@ A backend proxy is necessary because Zcash RPC endpoints require an API key or b
 | `getblockchaininfo` | block height, chain name, difficulty, sync status |
 | `getbestblockhash` | latest block hash |
 | `getmempoolinfo` | mempool size |
-| `getpeerinfo` | peer count |
+| `getinfo` | peer count (via its `connections` field) |
 | `getnetworksolps` | network hashrate |
 | `getblockcount` | available in the RPC Playground |
 | `getdifficulty` | available in the RPC Playground |
-| `getnetworkinfo` | available in the RPC Playground |
+| `getmininginfo` | available in the RPC Playground |
 
-That's 8 distinct RPC methods wired up — 5 driving the live dashboard, all 8 available to trigger from the playground panel.
+That's 8 distinct RPC methods wired up — 5 driving the live dashboard, all 8 available to trigger from the playground panel. Each dashboard stat is fetched independently, so if a particular method isn't supported on your provider, only that one card shows "unavailable" instead of breaking the whole page.
 
 ## How to run it
 
@@ -53,17 +57,23 @@ That's 8 distinct RPC methods wired up — 5 driving the live dashboard, all 8 a
 
 You don't need to run your own full node. Sign up for a free tier with a hosted Zcash RPC provider, for example:
 
+- [GetBlock](https://getblock.io/nodes/zec/) — see note below on their URL format
 - [NOWNodes](https://nownodes.io/nodes/zcash-zec)
-- [GetBlock](https://getblock.io/nodes/zec/)
 
-Grab your RPC URL and API key.
+**If using GetBlock:** their current shared-node endpoints embed your access token directly in the URL path rather than sending it as a header, e.g.:
+
+```
+https://shared.eu-central-1.getblock.io/<your-access-token>/
+```
+
+Copy that full URL (with the trailing slash) exactly as shown on your GetBlock dashboard — no separate API key or header is needed with this format.
 
 ### 2. Configure the backend
 
 ```bash
 cd backend
 cp .env.example .env
-# edit .env: paste your RPC_URL and RPC_API_KEY
+# edit .env: paste your RPC_URL (leave RPC_API_KEY blank if using GetBlock's token-in-URL format)
 npm install
 npm start
 ```

@@ -96,7 +96,7 @@ function drawPulse(timestamp) {
       const decay = 1 - timeSincePulse / spikeWindow;
       const distFromCenter = Math.abs(x - w / 2);
       const spike = Math.exp(-distFromCenter / (w * 0.03)) * spikeAmplitude * decay;
-      y -= spike * Math.sign(Math.sin(distFromCenter * 0.05)) || y;
+      y -= spike;
     }
 
     if (x === 0) ctx.moveTo(x, y);
@@ -121,30 +121,69 @@ async function getJSON(path) {
 }
 
 // --- Main poll cycle ---
+// Each stat is fetched independently so one unsupported/failing RPC method
+// (e.g. a gateway that doesn't expose a given call) degrades that single
+// card to "unavailable" instead of blanking the whole dashboard.
 async function pollDashboard() {
-  try {
-    const [chainInfo, bestHash, mempoolInfo, peers, hashrate] = await Promise.all([
-      getJSON('/api/blockchain-info'),
-      getJSON('/api/best-block-hash'),
-      getJSON('/api/mempool-info'),
-      getJSON('/api/peer-info'),
-      getJSON('/api/network-hashrate'),
-    ]);
+  const [chainInfoR, bestHashR, mempoolInfoR, nodeInfoR, hashrateR] = await Promise.allSettled([
+    getJSON('/api/blockchain-info'),
+    getJSON('/api/best-block-hash'),
+    getJSON('/api/mempool-info'),
+    getJSON('/api/node-info'),
+    getJSON('/api/network-hashrate'),
+  ]);
 
+  let anySucceeded = false;
+
+  if (chainInfoR.status === 'fulfilled') {
+    const chainInfo = chainInfoR.value;
     blockHeightEl.textContent = formatNumber(chainInfo.blocks);
-    bestBlockHashEl.textContent = truncateHash(bestHash);
     difficultyEl.textContent = formatNumber(Math.round(chainInfo.difficulty));
-    mempoolSizeEl.textContent = `${formatNumber(mempoolInfo.size)} tx`;
-    peerCountEl.textContent = formatNumber(Array.isArray(peers) ? peers.length : 0);
-    hashrateEl.textContent = formatHashrate(hashrate);
-
     const synced = chainInfo.blocks === chainInfo.headers;
     syncStatusEl.textContent = `${chainInfo.chain} · ${synced ? 'synced' : 'syncing'}`;
+    anySucceeded = true;
+  } else {
+    console.warn('[zecpulse] getblockchaininfo failed:', chainInfoR.reason);
+  }
 
+  if (bestHashR.status === 'fulfilled') {
+    bestBlockHashEl.textContent = truncateHash(bestHashR.value);
+    anySucceeded = true;
+  } else {
+    bestBlockHashEl.textContent = 'unavailable';
+    console.warn('[zecpulse] getbestblockhash failed:', bestHashR.reason);
+  }
+
+  if (mempoolInfoR.status === 'fulfilled') {
+    mempoolSizeEl.textContent = `${formatNumber(mempoolInfoR.value.size)} tx`;
+    anySucceeded = true;
+  } else {
+    mempoolSizeEl.textContent = 'unavailable';
+    console.warn('[zecpulse] getmempoolinfo failed:', mempoolInfoR.reason);
+  }
+
+  if (nodeInfoR.status === 'fulfilled') {
+    // `connections` comes from getinfo — most hosted gateways (GetBlock,
+    // NOWNodes) don't expose getpeerinfo/getnetworkinfo directly.
+    peerCountEl.textContent = formatNumber(nodeInfoR.value.connections);
+    anySucceeded = true;
+  } else {
+    peerCountEl.textContent = 'unavailable';
+    console.warn('[zecpulse] getinfo failed:', nodeInfoR.reason);
+  }
+
+  if (hashrateR.status === 'fulfilled') {
+    hashrateEl.textContent = formatHashrate(hashrateR.value);
+    anySucceeded = true;
+  } else {
+    hashrateEl.textContent = 'unavailable';
+    console.warn('[zecpulse] getnetworksolps failed:', hashrateR.reason);
+  }
+
+  if (anySucceeded) {
     setConnStatus('live');
     triggerPulse();
-  } catch (err) {
-    console.error('[zecpulse] poll failed:', err);
+  } else {
     setConnStatus('error');
   }
 }
@@ -158,10 +197,10 @@ const PLAYGROUND_METHODS = [
   { method: 'getbestblockhash', label: 'getbestblockhash' },
   { method: 'getblockcount', label: 'getblockcount' },
   { method: 'getmempoolinfo', label: 'getmempoolinfo' },
-  { method: 'getpeerinfo', label: 'getpeerinfo' },
+  { method: 'getinfo', label: 'getinfo' },
   { method: 'getnetworksolps', label: 'getnetworksolps' },
   { method: 'getdifficulty', label: 'getdifficulty' },
-  { method: 'getnetworkinfo', label: 'getnetworkinfo' },
+  { method: 'getmininginfo', label: 'getmininginfo' },
 ];
 
 function renderPlaygroundButtons() {

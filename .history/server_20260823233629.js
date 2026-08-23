@@ -100,9 +100,15 @@ app.get('/api/mempool-info', async (req, res) => {
   }
 });
 
-app.get('/api/peer-info', async (req, res) => {
+// Note: `getpeerinfo` and `getnetworkinfo` are NOT exposed on most hosted
+// Zcash RPC gateways (GetBlock, NOWNodes) now that the network has migrated
+// to Zebra-based backends post zcashd deprecation (July 2026) — these
+// gateways are multi-tenant and don't expose their own peer/network topology.
+// `getinfo` is supported and includes a `connections` field, so we use that
+// instead to derive a peer count.
+app.get('/api/node-info', async (req, res) => {
   try {
-    const result = await callRpc('getpeerinfo');
+    const result = await callRpc('getinfo');
     res.json({ ok: true, result });
   } catch (err) {
     res.status(502).json({ ok: false, error: err.message });
@@ -126,10 +132,10 @@ const ALLOWED_PLAYGROUND_METHODS = new Set([
   'getbestblockhash',
   'getblockcount',
   'getmempoolinfo',
-  'getpeerinfo',
+  'getinfo',
   'getnetworksolps',
   'getdifficulty',
-  'getnetworkinfo',
+  'getmininginfo',
 ]);
 
 app.post('/api/rpc', async (req, res) => {

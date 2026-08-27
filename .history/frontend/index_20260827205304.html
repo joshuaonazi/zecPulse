@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZecPulse — Live Zcash Network Monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">ZecPulse</span>
+    </div>
+    <div class="conn-status" id="connStatus">
+      <span class="conn-dot" id="connDot"></span>
+      <span id="connLabel">Connecting…</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO: the pulse line is the thesis of the page -->
+    <section class="hero">
+      <canvas id="pulseCanvas" class="pulse-canvas" aria-hidden="true"></canvas>
+      <div class="hero-content">
+        <p class="eyebrow">Zcash Mainnet · Live</p>
+        <h1 class="block-height" id="blockHeight">—</h1>
+        <p class="hero-caption">Current block height, direct from the network</p>
+      </div>
+    </section>
+
+    <!-- STAT GRID -->
+    <section class="stats" aria-label="Network statistics">
+      <div class="stat-card">
+        <p class="stat-label">Best block hash</p>
+        <p class="stat-value mono truncate" id="bestBlockHash">—</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-label">Difficulty</p>
+        <p class="stat-value mono" id="difficulty">—</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-label">Mempool size</p>
+        <p class="stat-value mono" id="mempoolSize">—</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-label">Peer count</p>
+        <p class="stat-value mono" id="peerCount">—</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-label">Network hashrate</p>
+        <p class="stat-value mono" id="hashrate">—</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-label">Chain / sync status</p>
+        <p class="stat-value mono" id="syncStatus">—</p>
+      </div>
+    </section>
+
+    <!-- RPC PLAYGROUND -->
+    <section class="playground" aria-label="RPC playground">
+      <div class="playground-header">
+        <h2>RPC Playground</h2>
+        <p class="playground-caption">Run a method against the node and see the raw response.</p>
+      </div>
+
+      <div class="playground-body">
+        <div class="playground-controls" id="playgroundControls">
+          <!-- buttons injected by script.js -->
+        </div>
+
+        <div class="playground-output">
+          <div class="output-toolbar">
+            <span class="output-label" id="outputLabel">// response will appear here</span>
+          </div>
+          <pre class="output-pre mono" id="outputPre">Waiting for a command…</pre>
+        </div>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <p>ZecPulse - Built &amp;  designed by web3cryptic.</p>
+    </footer>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>

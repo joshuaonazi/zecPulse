@@ -2,7 +2,7 @@
 // Polls the Express backend (not the RPC node directly) and renders live
 // stats, plus drives an RPC playground panel.
 
-const API_BASE = 'http://localhost:4000';
+const API_BASE = 'https://zecpulse.onrender.com';
 const POLL_INTERVAL_MS = 15000;
 
 // --- DOM refs ---
